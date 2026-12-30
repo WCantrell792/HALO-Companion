@@ -95,7 +95,6 @@ def reply():
         if answer.strip():
             rate(("message",session.get("learner")),30,60)
             messages=q.setdefault("messages",[])
-            if len(messages)>=500:return jsonify(error="Thread limit reached"),409
             if not messages and q.get("answer"):
                 messages.append(dict(role="faculty",text=q["answer"],created_at=q["created_at"]))
             messages.append(dict(role="faculty" if faculty else "learner",text=answer.strip(),created_at=stamp()))
