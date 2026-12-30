@@ -81,13 +81,27 @@ def ask():
     return jsonify(ok=True),201
 @app.post("/api/reply")
 def reply():
-    admin();d=request.get_json(silent=True) or {}
+    d=request.get_json(silent=True) or {}
     answer=d.get("answer","");status=d.get("status")
-    if not isinstance(answer,str) or len(answer)>4000 or status not in ["unanswered","in progress","resolved"]:abort(400)
+    if not isinstance(answer,str) or len(answer)>4000:abort(400)
+    faculty=bool(session.get("admin"))
+    if faculty and status not in ["unanswered","in progress","resolved"]:abort(400)
     with lock:
         q=next((q for q in questions if q["id"]==d.get("id")),None)
         if q is None:abort(404)
-        q.update(answer=answer.strip(),status=status)
+        if not faculty and (not session.get("learner") or q["owner"]!=session["learner"]):abort(403)
+        if not faculty and not opened:return jsonify(error="Questions are closed"),409
+        if not faculty and not answer.strip():abort(400)
+        if answer.strip():
+            rate(("message",session.get("learner")),30,60)
+            messages=q.setdefault("messages",[])
+            if len(messages)>=500:return jsonify(error="Thread limit reached"),409
+            if not messages and q.get("answer"):
+                messages.append(dict(role="faculty",text=q["answer"],created_at=q["created_at"]))
+            messages.append(dict(role="faculty" if faculty else "learner",text=answer.strip(),created_at=stamp()))
+            q["answer"]=answer.strip() if faculty else q.get("answer","")
+            q["status"]=status if faculty else "unanswered"
+        elif faculty:q["status"]=status
     return jsonify(ok=True)
 @app.post("/api/offering")
 def toggle():
