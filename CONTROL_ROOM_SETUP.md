@@ -1,14 +1,13 @@
-# Shared HALO Control Room setup
-The code is implemented but NOT activated until a Supabase project is configured. Render remains a static site. No shared data is simulated or silently stored locally.
+# Render-only HALO shared support
+Supabase is no longer used. One Python process shares temporary in-memory questions across phones. ALL questions, replies, announcements and open/close settings reset on process restart, sleep/recycle or deployment. Export regularly. No patient information.
 
-1. Create a separate Supabase project approved for this course. Do not use patient information.
-2. Run supabase/schema.sql ONCE in a new project SQL editor.
-3. Enable anonymous sign-ins in Authentication settings for learners. Enable CAPTCHA/abuse protection before public distribution; current client does not yet integrate a CAPTCHA challenge, so configure and test that before opening public enrollment. Limit public distribution during testing.
-4. Create an email/password administrator in Authentication > Users. Do not enable public email sign-up for faculty. Insert its UUID into halo_admins using the final SQL comment. Never grant anonymous users administrator membership.
-5. Edit control-config.js with project URL and public publishable/anon key only. NEVER put a service-role or secret key in GitHub.
-6. Deploy. Open control-room.html and sign in. On a separate phone open questions.html; submit and reply, then wait up to 10 seconds.
-7. Verify a second learner cannot read the first learner's questions, nonadmins cannot update questions/settings, closed offerings reject new questions, and replies persist after reload.
-8. Test on actual Wi-Fi and review provider quotas, retention, exports, and institutional requirements before real course use.
-
-Scope: private learner questions and one faculty reply per question, status filters, search, counts, announcements, open/close submissions, JSON export. No unrestricted group chat, notifications, read receipts, assigned rotation editor, archive UI, or clinical decision support. Public announcements are separate from private replies. Only current offering is shown. Learner identity is anonymous auth tied to browser storage, not verified enrollment. No participant roster is collected.
-The existing legacy companion faculty demo remains browser-local and is not an administrative security boundary. Do not add confidential content there.
+Existing Render Static Site cannot execute Python. Create a NEW free Python Web Service from this repository, leaving the old static site available until verified.
+Build: pip install -r requirements.txt
+Start: gunicorn --workers 1 --threads 8 --bind 0.0.0.0:$PORT app:app
+Set SECRET_KEY to a long random secret and ADMIN_PASSWORD to a strong unique password in Render Environment. Do not commit or send these secrets. Blueprint render.yaml also supplies these settings. One worker only; multiple workers do not share memory.
+Use the NEW service URL for both learners and administrators. Old static site URL cannot run the APIs.
+Administrator: /control-room.html ; learner: /questions.html.
+No Supabase setup required. Login uses the Render ADMIN_PASSWORD, not email.
+Server-side cookie sessions, CSRF validation, private learner ownership filtering, admin-only reply/announcement/export/settings routes, login throttling, per-session question limits, bounded input and explicit static-file allowlist are included.
+No unrestricted group chat, notifications, participant roster, verified enrollment, archival storage or multi-admin roles. Do not distribute broadly before testing. Existing legacy demo pages are not protected faculty workspaces.
+Acceptance: submit from one browser, reply from another; verify another learner cannot see the question; close submissions; publish announcement; export; restart and confirm data-loss warning.
