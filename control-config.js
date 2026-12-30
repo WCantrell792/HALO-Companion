@@ -1,0 +1,1 @@
+window.HALO_CONFIG = { url: '', publishableKey: '', offering: 'halo-2027' };
